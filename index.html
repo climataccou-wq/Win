@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Windows Emulator</title>
+<style>
+:root{--win:#f3f3f3;--tx:#1b1b1b;--bar:#fff;--line:#d0d0d0;--acc:#0067c0;--tb:rgba(243,243,243,.9);--hov:rgba(0,0,0,.08)}
+@media (prefers-color-scheme:dark){:root{--win:#2b2b2b;--tx:#f2f2f2;--bar:#202020;--line:#444;--acc:#4cc2ff;--tb:rgba(32,32,32,.9);--hov:rgba(255,255,255,.12)}}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0a3a78;font-family:"Segoe UI",system-ui,Roboto,sans-serif;color:var(--tx);touch-action:none}
+#desk{position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 20%,#2f8cff,#0a4fb5 45%,#06265e)}
+.ico{position:absolute;width:78px;text-align:center;color:#fff;font-size:12px;padding:6px 2px;border-radius:4px;touch-action:none;text-shadow:0 1px 3px #000}
+.ico.sel{background:rgba(255,255,255,.25);outline:1px solid rgba(255,255,255,.5)}
+.ico svg{display:block;margin:0 auto 3px}
+.win{position:absolute;background:var(--win);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;min-width:260px}
+.win.max{inset:0 0 44px 0!important;width:auto!important;height:auto!important;border-radius:0}
+.tbar{display:flex;align-items:center;height:34px;background:var(--bar);touch-action:none;flex:none}
+.tbar .t{flex:1;padding-left:10px;font-size:12.5px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.tbar button{width:42px;height:34px;border:0;background:none;color:var(--tx);display:grid;place-items:center}
+.tbar .x:active{background:#e81123;color:#fff}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.dlp{display:none;position:absolute;right:6px;top:76px;width:300px;max-width:calc(100% - 12px);max-height:60%;overflow:auto;background:var(--bar);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:5;padding:4px;touch-action:pan-y}.dlp.on{display:block}
+.tabs{display:flex;background:var(--bar);padding:4px 6px 0;flex:none}
+.tab{padding:6px 14px;font-size:12px;border-radius:8px 8px 0 0;background:var(--win);max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{display:flex;gap:2px;padding:5px 6px;border-bottom:1px solid var(--line);flex:none;align-items:center}
+.nav button{width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--tx);display:grid;place-items:center;flex:none}
+.nav button:active{background:var(--hov)}
+.nav input{flex:1;min-width:0;height:30px;border-radius:15px;border:1px solid var(--line);background:var(--bar);color:var(--tx);padding:0 12px;font-size:13px;-webkit-user-select:text;user-select:text}
+#prog{height:3px;background:var(--acc);width:0;flex:none;transition:width .2s}
+.page{flex:1;overflow:auto;background:#fff;color:#222;padding:14px;touch-action:pan-y}
+.page h1{font-size:20px;margin:0 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:14px}
+.tile{background:#eef3fb;border-radius:10px;padding:12px 4px;text-align:center;font-size:12px}
+.tile svg{display:block;margin:0 auto 6px}
+.dl{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:6px;display:none;gap:6px;overflow-x:auto}
+.dl.on{display:flex}
+.dli{flex:none;min-width:170px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;background:var(--win)}
+.dli div{display:flex;gap:6px;align-items:center}
+.pg{height:4px;background:var(--line);border-radius:2px;margin-top:4px;overflow:hidden}.pg i{display:block;height:100%;background:var(--acc)}
+.exp{display:flex;flex:1;min-height:0}.side{width:100px;border-right:1px solid var(--line);padding:6px;font-size:12px;flex:none}
+.side div{padding:8px;border-radius:4px;display:flex;gap:6px;align-items:center}.side .on{background:var(--hov)}
+.list{flex:1;overflow:auto;padding:6px;touch-action:pan-y}
+.row{display:flex;gap:8px;padding:8px;border-radius:4px;font-size:13px;align-items:center}.row.sel{background:var(--hov)}
+.row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{opacity:.65}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 12px;font-size:13px;margin:6px}
+#task{position:absolute;left:0;right:0;bottom:0;height:44px;background:var(--tb);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;align-items:center;gap:4px;padding:0 6px;border-top:1px solid var(--line);z-index:9999}
+#task .tb{height:36px;min-width:38px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:6px;font-size:12px;border-bottom:2px solid transparent;max-width:112px;overflow:hidden;white-space:nowrap}
+#task .tb.act{background:var(--hov);border-bottom-color:var(--acc)}
+#tbs{display:flex;gap:4px;overflow:hidden}
+#clock{margin-left:auto;font-size:12px;text-align:right;line-height:1.2;padding:0 6px;flex:none}
+#start{position:absolute;left:6px;bottom:50px;width:240px;background:var(--tb);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:10px;padding:8px;display:none;z-index:9998;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#start.on{display:block}#start .row{padding:11px}
+#toast{position:absolute;right:8px;bottom:54px;background:var(--bar);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12.5px;z-index:10000;display:none;max-width:75%}
+#cur{position:fixed;left:0;top:0;width:20px;height:28px;pointer-events:none;z-index:100000;display:none;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.5))}
+.ico{overflow-wrap:anywhere}
+.tabs2{display:flex;background:var(--bar);flex:none}.tabs2 div{flex:1;text-align:center;padding:10px;font-size:13px;border-bottom:2px solid transparent}.tabs2 .on{border-bottom-color:var(--acc)}
+.lic{width:100%;height:80px;overflow:auto;border:1px solid var(--line);padding:6px;font-size:12px;text-align:left}
+.path{width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;color:#222;background:#fff}
+.ctl{width:100%;display:flex;justify-content:space-between;align-items:center;padding:4px 10px}
+.gb{width:54px;height:54px;border-radius:50%;border:0;background:#2d3748;color:#fff;font-size:18px;font-weight:700;display:grid;place-items:center;touch-action:none}.gb.on{background:#4a5a75}
+.dp{display:flex;gap:10px}.dp.g3{display:grid;grid-template-areas:". u ." "l . r" ". d .";gap:4px}.ab{display:flex;gap:12px}
+</style></head><body>
+<div id="desk"></div><div id="start"></div><div id="toast"></div>
+<div id="task"><div class="tb" id="sb"></div><div id="tbs"></div><div id="clock"></div></div>
+<svg id="cur" viewBox="0 0 20 28"><path d="M2 1v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<script>
+const $=(s,r=document)=>r.querySelector(s),desk=$('#desk'),N=window.Native||null;
+let z=10,wins=[],downloads=[],tapT=0,tapI=null;
+/* нарисованные иконки */
+const IC={
+pc:'<rect x="4" y="6" width="32" height="21" rx="2.5" fill="#4cc2ff" stroke="#fff" stroke-width="2"/><path d="M14 33h12M20 27v6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
+web:'<circle cx="20" cy="20" r="16" fill="#fff"/><path d="M20 4a16 16 0 0 1 13.9 8H20z" fill="#ea4335"/><path d="M33.9 12A16 16 0 0 1 26 33.9L19 22z" fill="#fbbc04"/><path d="M26 33.9A16 16 0 0 1 6.1 12L13 24z" fill="#34a853"/><circle cx="20" cy="20" r="6.5" fill="#4285f4" stroke="#fff" stroke-width="2"/>',
+dl:'<circle cx="20" cy="20" r="16" fill="#0b8a4b"/><path d="M20 10v14M13 18l7 7 7-7M12 30h16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+trash:'<path d="M10 12h20l-2 22H12z" fill="#dfe6ee"/><path d="M8 12h24M16 12V8h8v4" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M16 17v12M20 17v12M24 17v12" stroke="#7b8794" stroke-width="2"/>',
+folder:'<path d="M4 11h12l3 4h17v18H4z" fill="#ffc83d"/>',
+zip:'<rect x="9" y="4" width="22" height="32" rx="2" fill="#f2c94c"/><path d="M20 4v22M20 8h4M16 12h4M20 16h4M16 20h4" stroke="#7a5c00" stroke-width="2"/><rect x="16" y="26" width="8" height="6" rx="1" fill="#7a5c00"/>',
+apk:'<rect x="6" y="6" width="28" height="28" rx="7" fill="#3ddc84"/><path d="M13 24l7-12 7 12z" fill="#fff"/>',
+file:'<path d="M10 4h14l8 8v24H10z" fill="#e8eef6"/><path d="M24 4v8h8z" fill="#b8c4d4"/>',
+win:'<path d="M5 8l13-2v13H5zM20 5.5L35 3v16H20zM5 21h13v13L5 32zM20 21h15v16l-15-2.500z" fill="#4cc2ff"/>',
+game:'<rect x="3" y="11" width="34" height="19" rx="9.500" fill="#8e6cf5"/><path d="M11 20.500h8M15 16.500v8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="19" r="2.300" fill="#fff"/><circle cx="31" cy="23" r="2.300" fill="#fff"/>',
+back:'<path d="M25 8L13 20l12 12" stroke="currentColor" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+fwd:'<path d="M15 8l12 12-12 12" stroke="currentColor" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+rel:'<path d="M31 14A12 12 0 1 0 32 22M31 7v8h-8" stroke="currentColor" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+home:'<path d="M6 20L20 7l14 13M10 18v15h20V18" stroke="currentColor" stroke-width="3.200" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+ya:'<circle cx="20" cy="20" r="17" fill="#fc3f1d"/><path d="M22.500 31h3.200V9h-4.600c-4.200 0-6.500 2.100-6.500 5.600 0 2.800 1.300 4.400 3.600 5.700L14 31h3.500l3.800-9.500-1.400-.8c-1.800-1-2.600-2.100-2.600-4.200 0-2.300 1.200-3.600 3.600-3.600h1.600z" fill="#fff"/>',
+setup:'<rect x="5" y="6" width="30" height="28" rx="3" fill="#fff"/><rect x="5" y="6" width="30" height="7" rx="3" fill="#4cc2ff"/><circle cx="20" cy="24" r="7" fill="#fc3f1d"/><path d="M22 29h1.800V19h-2.600c-2.300 0-3.500 1.200-3.500 3 0 1.500.7 2.400 2 3L18 29h2l2-4.300-.8-.4c-1-.5-1.400-1.100-1.400-2.200 0-1.200.7-1.900 1.900-1.900H22z" fill="#fff"/>',
+exe:'<rect x="5" y="5" width="30" height="30" rx="4" fill="#2b6cb0"/><rect x="10" y="12" width="20" height="16" rx="1.500" fill="#fff"/><rect x="10" y="12" width="20" height="4" fill="#90cdf4"/>',
+min:'<path d="M12 22h16" stroke="currentColor" stroke-width="3"/>',
+max:'<rect x="11" y="11" width="18" height="18" stroke="currentColor" stroke-width="3" fill="none"/>',
+x:'<path d="M12 12l16 16M28 12L12 28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'};
+const ic=(n,s=20)=>`<svg viewBox="0 0 40 40" width="${s}" height="${s}">${IC[n]}</svg>`;
+const letter=(c,col)=>`<svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="18" fill="${col}"/><text x="20" y="27" font-size="20" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI,Arial">${c}</text></svg>`;
+/* курсор */
+const cur=$('#cur'),mv=e=>{cur.style.display='block';cur.style.transform=`translate(${e.clientX}px,${e.clientY}px)`};
+addEventListener('pointermove',mv,{passive:true});
+addEventListener('pointerdown',e=>{mv(e);if(!e.target.closest('#start,#sb'))st.classList.remove('on')},{passive:true});
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
+setInterval(()=>{const d=new Date();$('#clock').innerHTML=d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('ru')},1000);
+/* загрузки (настоящие, из Android) */
+const kb=n=>!n?'':n>1048576?(n/1048576).toFixed(1)+' МБ':n>1024?Math.round(n/1024)+' КБ':n+' Б';
+const kind=n=>/\.zip$/i.test(n)?'zip':/\.apk$/i.test(n)?'apk':/\.(exe|msi)$/i.test(n)?'exe':'file';
+window.onDl=(id,name,p,done,fail,size)=>{let it=downloads.find(x=>x.id===id);if(!it){it={id,name};downloads.unshift(it);toast('Загрузка: '+name)}
+const was=it.done;Object.assign(it,{p,done,fail,size});if(done&&!was){toast('Загружено: '+name);if(/\.(exe|msi)$/i.test(name))dropExe(name,size)}if(fail&&!it.f){it.f=1;toast('Ошибка загрузки: '+name)}refreshDL()};
+const stat=it=>it.fail?'Ошибка':it.done?kb(it.size)+' · нажмите, чтобы открыть':Math.round(it.p)+'%';
+function openItem(it){if(it.done&&/\.(exe|msi)$/i.test(it.name)){runExe(it.name,it.size);return}if(it.done&&N)N.openFile(String(it.id));else if(it.done)toast('Открыть можно в Android-приложении')}
+function refreshDL(){document.querySelectorAll('.dl').forEach(b=>{b.classList.toggle('on',downloads.length>0);b.innerHTML='';downloads.forEach(it=>{const d=document.createElement('div');d.className='dli';d.innerHTML=`<div>${ic(kind(it.name),18)}<b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b></div><small>${stat(it)}</small><div class="pg"><i style="width:${it.p||0}%"></i></div>`;$('b',d).textContent=it.name;d.onclick=()=>openItem(it);b.append(d)})});document.querySelectorAll('.dlist').forEach(fillDL)}
+function fillDL(box){box.innerHTML='';if(!downloads.length)box.innerHTML='<div class="row"><small>Пока ничего не скачано</small></div>';
+downloads.forEach(it=>{const r=document.createElement('div');r.className='row';r.innerHTML=`${ic(kind(it.name),22)}<span></span><small>${it.done?kb(it.size):it.fail?'Ошибка':Math.round(it.p)+'%'}</small>`;$('span',r).textContent=it.name;
+r.onclick=()=>{const n=Date.now();if(r._t&&n-r._t<450)openItem(it);else{box.querySelectorAll('.row').forEach(x=>x.classList.remove('sel'));r.classList.add('sel')}r._t=n};box.append(r)});
+const b=document.createElement('button');b.className='btn';b.textContent='Открыть «Загрузки» телефона';b.onclick=()=>N?N.openDownloads():toast('Доступно в Android-приложении');box.append(b)}
+/* окна */
+function openWin(id,title,icon,html,w,h,init){let ex=wins.find(x=>x.id===id);if(ex){ex.el.style.display='';focus(ex);return ex}
+const el=document.createElement('div');el.className='win';const W=Math.min(w,innerWidth-12),H=Math.min(h,innerHeight-110);
+el.style.cssText=`width:${W}px;height:${H}px;left:${Math.max(4,(innerWidth-W)/2+wins.length*12)}px;top:${20+wins.length*20}px`;
+el.innerHTML=`<div class="tbar"><div class="t">${ic(icon,16)}${title}</div><button class="m">${ic('min',16)}</button><button class="mx">${ic('max',16)}</button><button class="x">${ic('x',16)}</button></div><div class="body">${html}</div>`;
+desk.append(el);const o={id,el,title,icon};wins.push(o);
+el.addEventListener('pointerdown',()=>focus(o));
+const bar=$('.tbar',el);let dr=null;
+bar.addEventListener('pointerdown',e=>{if(e.target.closest('button')||el.classList.contains('max'))return;bar.setPointerCapture(e.pointerId);dr={x:e.clientX-el.offsetLeft,y:e.clientY-el.offsetTop}});
+bar.addEventListener('pointermove',e=>{if(!dr)return;el.style.left=e.clientX-dr.x+'px';el.style.top=Math.max(0,e.clientY-dr.y)+'px'});
+bar.addEventListener('pointerup',()=>dr=null);
+$('.m',el).onclick=()=>{el.style.display='none';o.active=false;task()};
+$('.mx',el).onclick=()=>el.classList.toggle('max');
+$('.x',el).onclick=()=>{el.remove();wins=wins.filter(x=>x!==o);task()};
+if(init)init(el,o);focus(o);refreshDL();return o}
+function focus(o){o.el.style.zIndex=++z;wins.forEach(x=>x.active=x===o);task()}
+function task(){const t=$('#tbs');t.innerHTML='';wins.forEach(o=>{const b=document.createElement('div');b.className='tb'+(o.active&&o.el.style.display!=='none'?' act':'');b.innerHTML=ic(o.icon,18)+'<span>'+o.title+'</span>';
+b.onclick=()=>{if(o.el.style.display==='none'){o.el.style.display='';focus(o)}else if(o.active){o.el.style.display='none';o.active=false;task()}else focus(o)};t.append(b)})}
+/* проводник */
+function explorer(folder){openWin('exp','Проводник','folder',`<div class="exp"><div class="side"><div data-f="Загрузки">${ic('dl',16)}Загрузки</div><div data-f="Документы">${ic('file',16)}Документы</div><div data-f="Рабочий стол">${ic('pc',16)}Стол</div></div><div class="list"></div></div>`,380,360,el=>{
+const L=$('.list',el),S=el.querySelectorAll('.side div');
+const show=f=>{S.forEach(s=>s.classList.toggle('on',s.dataset.f===f));L.className='list'+(f==='Загрузки'?' dlist':'');if(f==='Загрузки')fillDL(L);else L.innerHTML='<div class="row"><small>Здесь пока ничего нет</small></div>'};
+S.forEach(s=>s.onclick=()=>show(s.dataset.f));show(folder)})}
+/* настоящий браузер (Chromium WebView в Android) */
+const TILES=[['Я','Яндекс','#fc3f1d','https://ya.ru'],['G','Google','#4285f4','https://www.google.com'],['i','itch.io','#fa5c5c','https://itch.io/games/free'],['F','F-Droid','#1976d2','https://f-droid.org'],['G','GitHub','#24292f','https://github.com'],['A','Archive','#6b7280','https://archive.org']];
+function browser(){openWin('br','Яндекс Браузер','ya',`<div class="tabs"><div class="tab"></div></div><div class="nav"><button class="b">${ic('back',16)}</button><button class="f">${ic('fwd',16)}</button><button class="r">${ic('rel',16)}</button><button class="h">${ic('home',16)}</button><input autocapitalize="off" autocomplete="off" placeholder="Поиск или адрес"><button class="dlb">${ic('dl',16)}</button></div><div id="prog"></div><div class="page"></div><div class="dl"></div><div class="dlp dlist"></div>`,370,540,(el,o)=>{
+const P=$('.page',el),I=$('input',el),T=$('.tab',el),G=$('#prog',el),S=o.br={home:true,back:false};
+const home=()=>{S.home=true;I.value='';T.textContent='Новая вкладка';G.style.width=0;P.innerHTML='<h1>Яндекс Браузер</h1><div>Качайте ZIP, APK и игры с любых сайтов</div><div class="tiles"></div>';
+TILES.forEach(([c,n,col,u])=>{const d=document.createElement('div');d.className='tile';d.innerHTML=letter(c,col)+n;d.onclick=()=>go(u);$('.tiles',P).append(d)})};
+const go=u=>{u=u.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u=(/\s/.test(u)||!u.includes('.'))?'https://yandex.ru/search/?text='+encodeURIComponent(u):'https://'+u;S.home=false;P.innerHTML='';
+if(N)N.load(u);else{P.style.padding='14px';P.innerHTML='<h1>Нужно Android-приложение</h1><p>Настоящий браузер на Chromium работает только в установленном приложении.</p>'}};
+o.go=go;
+$('.b',el).onclick=()=>{if(N&&S.back)N.back();else home()};$('.f',el).onclick=()=>N&&N.fwd();
+$('.r',el).onclick=()=>{if(!S.home&&N)N.reload()};$('.h',el).onclick=home;
+I.addEventListener('keydown',e=>{if(e.key==='Enter'){go(I.value);I.blur()}});I.addEventListener('focus',()=>I.select());
+o.nav=(url,title,back,prog)=>{if(S.home)return;S.back=back;if(document.activeElement!==I)I.value=url;T.textContent=title||url;G.style.width=(prog<100?prog:0)+'%'};
+const DB=$('.dlb',el),DP=$('.dlp',el);o.dlOpen=false;
+DB.onclick=()=>{o.dlOpen=!o.dlOpen;DP.classList.toggle('on',o.dlOpen);if(o.dlOpen)fillDL(DP)};
+home()})}
+window.onSaved=(name,ok,size)=>{if(ok){onDl('s'+Date.now(),name,100,true,false,size);toast('Сохранено в «Загрузки»: '+name)}else toast('Не удалось сохранить. Разрешите доступ к файлам и повторите')};
+window.onNav=(url,title,back,fwd,prog)=>{const o=wins.find(w=>w.id==='br');if(o&&o.nav)o.nav(url,title,back,prog)};
+/* позиция настоящего WebView поверх окна браузера */
+function syncNative(){if(!N)return;const o=wins.find(w=>w.id==='br');let r=null;
+if(o&&o.br&&!o.br.home&&o.el.style.display!=='none'&&o.active&&!o.dlOpen&&!st.classList.contains('on')){const b=$('.page',o.el).getBoundingClientRect();r=[b.left,b.top,b.width,b.height].map(Math.round)}
+const k=r?r.join():'h';if(k===syncNative.k)return;syncNative.k=k;r?N.show(...r):N.hide()}
+setInterval(syncNative,70);
+/* значки и «Пуск» */
+let slot=0;
+const installed=()=>{try{return localStorage.getItem('ya')==='1'}catch(e){return false}};
+function addIcon(ic_,nm,fn){const k=slot++;const d=document.createElement('div');d.className='ico';d.style.cssText=`left:${10+Math.floor(k/6)*88}px;top:${12+(k%6)*92}px`;d.innerHTML=ic(ic_,42)+nm;desk.append(d);
+let dr=null,moved=false;
+d.addEventListener('pointerdown',e=>{d.setPointerCapture(e.pointerId);dr={x:e.clientX-d.offsetLeft,y:e.clientY-d.offsetTop,sx:e.clientX,sy:e.clientY};moved=false;desk.querySelectorAll('.ico').forEach(x=>x.classList.remove('sel'));d.classList.add('sel')});
+d.addEventListener('pointermove',e=>{if(!dr)return;if(Math.hypot(e.clientX-dr.sx,e.clientY-dr.sy)>6)moved=true;if(moved){d.style.left=e.clientX-dr.x+'px';d.style.top=e.clientY-dr.y+'px'}});
+d.addEventListener('pointerup',()=>{dr=null;if(moved)return;const n=Date.now();if(tapI===d&&n-tapT<450){fn();d.classList.remove('sel')}tapI=d;tapT=n})}
+/* установщик Yandex.exe (имитация, настоящий браузер — Chromium WebView) */
+function setup(){openWin('setup','Установка','setup','<div class="page" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;touch-action:auto"></div>',340,330,(el,o)=>{
+const P=$('.page',el);
+const btn=(t,f)=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=f;P.append(b)};
+const launch=()=>{$('.x',el).click();browser()};
+const save=()=>N?N.saveAsset('Yandex.exe'):toast('Доступно в Android-приложении');
+const welcome=()=>{if(installed()){P.innerHTML=ic('ya',64)+'<h1>Яндекс Браузер уже установлен</h1>';btn('Запустить',launch);btn('Скачать Yandex.exe',save);return}
+P.innerHTML=ic('ya',64)+'<h1>Яндекс Браузер</h1><div>Yandex.exe · 12.7 МБ</div><small>Быстрый браузер на движке Chromium</small>';btn('Установить',run);btn('Скачать Yandex.exe',save)};
+const run=()=>{P.innerHTML=ic('ya',64)+'<h1>Установка…</h1><div class="st">Подготовка</div><div class="pg" style="width:80%"><i style="width:0"></i></div>';
+const bar=$('.pg i',P),tx=$('.st',P),steps=['Подготовка','Загрузка файлов','Распаковка','Настройка ярлыков'];let p=0;
+const iv=setInterval(()=>{p+=3+Math.random()*5;if(p>=100){clearInterval(iv);done();return}bar.style.width=p+'%';tx.textContent=steps[Math.min(3,Math.floor(p/25))]},120)};
+const done=()=>{try{localStorage.setItem('ya','1')}catch(e){}addIcon('ya','Яндекс Браузер',browser);buildStart();
+P.innerHTML=ic('ya',64)+'<h1>Установка завершена</h1><div>Ярлык добавлен на рабочий стол</div>';btn('Запустить',launch);toast('Яндекс Браузер установлен')};
+welcome()})}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const apps=(()=>{try{return JSON.parse(localStorage.getItem('apps')||'[]')}catch(e){return[]}})();
+const saveApps=()=>{try{localStorage.setItem('apps',JSON.stringify(apps))}catch(e){}};
+const GC='GameCenterSetup.exe',baseOf=n=>n.replace(/\.(exe|msi)$/i,'');
+function appIcon(n){n===GC?addIcon('game','Игровой центр',launcher):addIcon('exe',esc(baseOf(n)),()=>appWin(n))}
+function appWin(n){if(n===GC){launcher();return}realRun(n)}
+const WL='https://github.com/brunodev85/winlator/releases';
+function realRun(name){if(!N){toast('Доступно в Android-приложении');return}
+const r=N.runExe(name);
+if(r==='view'||r==='send')toast('Передано в Winlator: '+name);
+else if(r==='launch')toast('Winlator открыт. Выберите '+name+' в «Загрузках»');
+else if(r==='nofile')toast('Файл не найден в «Загрузках»: '+name);
+else winlatorHelp(name)}
+function winlatorHelp(name){openWin('wl','Нужен Winlator','exe','<div class="page" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;touch-action:auto"><h1>Winlator не найден</h1><p>Настоящие .exe выполняет Winlator (Wine). Установите его, и файл «'+esc(name)+'» откроется в нём одним нажатием.</p></div>',330,280,(el,o)=>{
+const b=document.createElement('button');b.className='btn';b.textContent='Скачать Winlator';b.onclick=()=>{$('.x',el).click();openSite(WL)};$('.page',el).append(b)})}
+/* установщик как на ПК: приветствие, лицензия, папка, прогресс, ярлык */
+function runExe(name,size){if(/yandex/i.test(name)){setup();return}if(name!==GC){realRun(name);return}
+const gc=name===GC,base=gc?'Игровой центр':esc(baseOf(name)),icn=gc?'game':'exe',t=esc(name);
+openWin('exe-'+t,'Установка',icn,'<div class="page" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;touch-action:auto"></div>',330,340,(el,o)=>{
+const P=$('.page',el);
+const btn=(tx,f,dis)=>{const b=document.createElement('button');b.className='btn';b.textContent=tx;b.onclick=f;if(dis)b.disabled=true;P.append(b);return b};
+const head=(h,sub)=>{P.innerHTML=ic(icn,56)+'<h1>'+h+'</h1>'+(sub?'<div>'+sub+'</div>':'')};
+const s0=()=>{head('Мастер установки «'+base+'»',t+(size?' · '+kb(size):''));btn('Далее',s1)};
+const s1=()=>{head('Лицензионное соглашение');P.insertAdjacentHTML('beforeend','<div class="lic">Программа предоставляется «как есть». Продолжая, вы принимаете условия использования. Это учебная имитация установщика.</div><label style="font-size:13px"><input type="checkbox" id="ok"> Я принимаю условия</label>');const nx=btn('Далее',s2,true);$('#ok',P).onchange=e=>{nx.disabled=!e.target.checked}};
+const s2=()=>{head('Папка установки');P.insertAdjacentHTML('beforeend','<input class="path" readonly value="C:\\Program Files\\'+base+'">');btn('Установить',s3)};
+const s3=()=>{head('Установка…');P.insertAdjacentHTML('beforeend','<div class="st" style="font-size:12px">Копирование файлов</div><div class="pg" style="width:80%"><i style="width:0"></i></div>');const bar=$('.pg i',P),tx=$('.st',P),st=['Копирование файлов','Распаковка','Реестр и ярлыки'];let p=0;
+const iv=setInterval(()=>{if(!el.isConnected){clearInterval(iv);return}p+=3+Math.random()*7;if(p>=100){clearInterval(iv);s4();return}bar.style.width=p+'%';tx.textContent=st[Math.min(2,Math.floor(p/34))]},120)};
+const s4=()=>{head('Установка завершена',base+' установлен');P.insertAdjacentHTML('beforeend','<label style="font-size:13px"><input type="checkbox" id="lk" checked> Создать ярлык на рабочем столе</label>');
+btn('Готово',()=>{if($('#lk',P).checked&&!apps.includes(name)){apps.push(name);saveApps();appIcon(name)}$('.x',el).click();toast('Установлено: '+base)})};
+s0()})}
+/* мини-игры с экранными кнопками */
+const AR={u:'M20 8l-9 14h18z',d:'M20 32l-9-14h18z',l:'M8 20l14-9v18z',r:'M32 20l-14-9v18z'};
+function snake(c,k,el){const x=c.getContext('2d'),G=15,N=20;let s=[[10,10]],d=[1,0],f=[5,5],sc=0,dead=false;
+function draw(){x.fillStyle='#10151f';x.fillRect(0,0,300,300);x.fillStyle='#e74c3c';x.fillRect(f[0]*G,f[1]*G,G-1,G-1);x.fillStyle='#2ecc71';s.forEach(p=>x.fillRect(p[0]*G,p[1]*G,G-1,G-1));x.fillStyle='#fff';x.font='14px sans-serif';x.fillText('Очки: '+sc+(dead?' — нажмите A':''),6,16)}
+const iv=setInterval(()=>{if(!el.isConnected){clearInterval(iv);return}
+if(k.l&&d[0]!==1)d=[-1,0];if(k.r&&d[0]!==-1)d=[1,0];if(k.u&&d[1]!==1)d=[0,-1];if(k.d&&d[1]!==-1)d=[0,1];
+if(dead){if(k.a){s=[[10,10]];d=[1,0];sc=0;dead=false}draw();return}
+const h=[(s[0][0]+d[0]+N)%N,(s[0][1]+d[1]+N)%N];
+if(s.some(p=>p[0]===h[0]&&p[1]===h[1]))dead=true;else{s.unshift(h);if(h[0]===f[0]&&h[1]===f[1]){sc++;f=[Math.random()*N|0,Math.random()*N|0]}else s.pop()}draw()},120)}
+function pong(c,k,el){const x=c.getContext('2d');let px=120,ax=120,bx=150,by=150,vx=3,vy=3,sc=0;
+const rs=()=>{bx=150;by=150;vx=Math.random()<.5?-3:3;vy=3};
+const iv=setInterval(()=>{if(!el.isConnected){clearInterval(iv);return}
+if(k.l)px=Math.max(0,px-6);if(k.r)px=Math.min(240,px+6);
+ax+=Math.max(-2.6,Math.min(2.6,bx-ax-30));bx+=vx;by+=vy;if(bx<4||bx>296)vx=-vx;
+if(vy>0&&by>=276&&by<=288&&bx>px-4&&bx<px+64){vy=-vy*1.04;sc++}
+if(vy<0&&by<=24&&by>=12&&bx>ax-4&&bx<ax+64)vy=-vy;
+if(by>304){sc=0;rs()}if(by<-4){sc+=5;rs()}
+x.fillStyle='#10151f';x.fillRect(0,0,300,300);x.fillStyle='#4cc2ff';x.fillRect(px,284,60,8);x.fillStyle='#e74c3c';x.fillRect(ax,8,60,8);x.fillStyle='#fff';x.beginPath();x.arc(bx,by,5,0,7);x.fill();x.font='14px sans-serif';x.fillText('Очки: '+sc,6,150)},16)}
+function runner(c,k,el){const x=c.getContext('2d');let y=0,vy=0,ob=[320],sp=4,sc=0,dead=false;
+function draw(){x.fillStyle='#10151f';x.fillRect(0,0,300,300);x.fillStyle='#2d3748';x.fillRect(0,250,300,50);x.fillStyle='#f39c12';x.fillRect(40,226-y,24,24);x.fillStyle='#e74c3c';ob.forEach(o=>x.fillRect(o,226,20,24));x.fillStyle='#fff';x.font='14px sans-serif';x.fillText('Очки: '+sc+(dead?' — нажмите A':''),6,16)}
+const iv=setInterval(()=>{if(!el.isConnected){clearInterval(iv);return}
+if(dead){if(k.a){y=0;vy=0;ob=[320];sp=4;sc=0;dead=false}draw();return}
+if(k.a&&y===0)vy=11;y+=vy;vy-=.6;if(y<0){y=0;vy=0}
+ob=ob.map(o=>o-sp);if(ob[0]<-20){ob.shift();sc++;sp+=.15}if(ob[ob.length-1]<180)ob.push(300+Math.random()*160);
+if(ob.some(o=>o<64&&o>20)&&y<24)dead=true;draw()},16)}
+const GAMES=[{id:'snake',name:'Змейка',mb:12,col:'#2ecc71',b:'udlra',run:snake},{id:'pong',name:'Понг',mb:8,col:'#4cc2ff',b:'lr',run:pong},{id:'runner',name:'Бегун',mb:15,col:'#f39c12',b:'a',run:runner}];
+const owned=(()=>{try{return JSON.parse(localStorage.getItem('games')||'[]')}catch(e){return[]}})();
+const saveG=()=>{try{localStorage.setItem('games',JSON.stringify(owned))}catch(e){}};
+function play(g){openWin('game-'+g.id,g.name,'game','<div style="flex:1;display:flex;flex-direction:column;align-items:center;background:#0b0f17;padding:6px;gap:8px"><canvas width="300" height="300" style="width:100%;max-width:300px;background:#10151f"></canvas><div class="ctl"></div></div>',340,480,el=>{
+const k={},C=$('.ctl',el),L=document.createElement('div'),R=document.createElement('div');
+L.className='dp'+(/[ud]/.test(g.b)?' g3':'');R.className='ab';
+const mk=(key,html)=>{const b=document.createElement('button');b.className='gb';b.innerHTML=html;
+b.addEventListener('pointerdown',e=>{e.stopPropagation();b.setPointerCapture(e.pointerId);k[key]=true;b.classList.add('on')});
+const up=()=>{k[key]=false;b.classList.remove('on')};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);return b};
+['u','l','r','d'].forEach(q=>{if(g.b.includes(q)){const b=mk(q,'<svg viewBox="0 0 40 40" width="26" height="26"><path d="'+AR[q]+'" fill="#fff"/></svg>');b.style.gridArea=q;L.append(b)}});
+['a','b'].forEach(q=>{if(g.b.includes(q))R.append(mk(q,q.toUpperCase()))});
+C.append(L,R);g.run($('canvas',el),k,el)})}
+function openSite(u){if(!installed()){toast('Сначала установите Яндекс Браузер (Yandex.exe)');return}browser();const o=wins.find(w=>w.id==='br');if(o&&o.go)o.go(u)}
+function launcher(){openWin('gc','Игровой центр','game','<div class="tabs2"></div><div class="list gcl"></div>',380,460,el=>{
+const T=$('.tabs2',el),L=$('.gcl',el),dlg={};let tab='s';
+const mkb=(tx,f,bg)=>{const b=document.createElement('button');b.className='btn';b.style.margin='0';if(bg)b.style.background=bg;b.textContent=tx;b.onclick=f;return b};
+const row=g=>{const r=document.createElement('div');r.className='row';r.innerHTML=letter(g.name[0],g.col)+'<span></span>';$('span',r).textContent=g.name+' · '+g.mb+' МБ';const has=owned.includes(g.id);
+if(dlg[g.id]!==undefined){const p=document.createElement('div');p.className='pg';p.style.width='80px';p.innerHTML='<i style="width:'+dlg[g.id]+'%"></i>';r.append(p)}
+else{r.append(mkb(has?'Играть':'Скачать',()=>has?play(g):get(g)));if(has&&tab==='l')r.append(mkb('Удалить',()=>{owned.splice(owned.indexOf(g.id),1);saveG();render()},'#888'))}
+L.append(r)};
+const get=g=>{dlg[g.id]=0;render();const iv=setInterval(()=>{if(!el.isConnected){clearInterval(iv);return}dlg[g.id]+=5+Math.random()*9;if(dlg[g.id]>=100){clearInterval(iv);delete dlg[g.id];owned.push(g.id);saveG();toast('Игра установлена: '+g.name)}render()},160)};
+const render=()=>{T.innerHTML='';[['s','Магазин'],['l','Библиотека'],['w','Сайты']].forEach(([k,n])=>{const b=document.createElement('div');b.textContent=n;b.className=k===tab?'on':'';b.onclick=()=>{tab=k;render()};T.append(b)});L.innerHTML='';
+if(tab==='w'){L.insertAdjacentHTML('beforeend','<div class="row"><small>Steam и Epic: скачайте официальный клиент, он откроется в Winlator. Войдите в свой аккаунт и ставьте свои игры. Для тяжёлых игр нужен мощный телефон.</small></div>');
+[['Winlator (эмулятор)',WL,'#3b6ea5'],['Steam — клиент','https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe','#1b2838'],['Epic Games — клиент','https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi','#2a2a2a'],['Steam — магазин','https://store.steampowered.com','#1b2838'],['Epic — магазин','https://store.epicgames.com','#2a2a2a'],['GOG','https://www.gog.com','#7b3fa0'],['itch.io','https://itch.io/games/free','#fa5c5c']].forEach(([n,u,c])=>{const r=document.createElement('div');r.className='row';r.innerHTML=letter(n[0],c)+'<span></span>';$('span',r).textContent=n;r.append(mkb(/\.(exe|msi)$/i.test(u)?'Скачать':'Открыть',()=>openSite(u)));L.append(r)})}
+else{const gs=GAMES.filter(g=>tab==='s'||owned.includes(g.id));if(!gs.length)L.innerHTML='<div class="row"><small>В библиотеке пока пусто</small></div>';gs.forEach(row)}};
+render()})}
+addIcon('pc','Этот компьютер',()=>explorer('Документы'));
+addIcon('dl','Загрузки',()=>explorer('Загрузки'));
+addIcon('trash','Корзина',()=>explorer('Рабочий стол'));
+addIcon('setup','Yandex.exe',setup);
+addIcon('setup','GameCenterSetup.exe',()=>runExe(GC,0));
+if(installed())addIcon('ya','Яндекс Браузер',browser);
+apps.forEach(n=>appIcon(n));
+const dex=(()=>{try{return JSON.parse(localStorage.getItem('dex')||'[]')}catch(e){return[]}})();
+const saveDex=()=>{try{localStorage.setItem('dex',JSON.stringify(dex))}catch(e){}};
+function dropExe(n,sz){if(dex.some(x=>x.n===n))return;dex.push({n,s:sz});saveDex();addIcon('setup',esc(n),()=>runExe(n,sz))}
+dex.forEach(x=>addIcon('setup',esc(x.n),()=>runExe(x.n,x.s)));
+desk.addEventListener('pointerdown',e=>{if(e.target===desk)desk.querySelectorAll('.ico').forEach(x=>x.classList.remove('sel'))});
+const st=$('#start');
+function buildStart(){st.innerHTML=(installed()?`<div class="row" data-a="b">${ic('ya',22)}Яндекс Браузер</div>`:'')+`<div class="row" data-a="s">${ic('setup',22)}Yandex.exe</div><div class="row" data-a="e">${ic('folder',22)}Проводник</div><div class="row" data-a="d">${ic('dl',22)}Загрузки</div>`;
+st.querySelectorAll('.row').forEach(r=>r.onclick=()=>{st.classList.remove('on');({b:browser,s:setup,e:()=>explorer('Документы'),d:()=>explorer('Загрузки')})[r.dataset.a]()})}
+buildStart();
+$('#sb').innerHTML=ic('win',22);$('#sb').onclick=()=>st.classList.toggle('on');
+toast('Дважды нажмите на значок, чтобы открыть. Палец двигает курсор.');
+</script></body></html>
