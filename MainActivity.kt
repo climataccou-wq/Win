@@ -155,6 +155,22 @@ class MainActivity : Activity() {
             toastUi("Эту ссылку скачать нельзя (не http/https)")
             return
         }
+        val name = URLUtil.guessFileName(url, cd, mime)
+        runOnUiThread {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Разрешить скачивание?")
+                .setMessage(name + "\n" + (Uri.parse(url).host ?: ""))
+                .setPositiveButton("Скачать") { _, _ -> doDownload(url, ua, cd, mime) }
+                .setNegativeButton("Отмена", null)
+                .show()
+        }
+    }
+
+    private fun doDownload(url: String, ua: String?, cd: String?, mime: String?) {
+        if (!(url.startsWith("http://") || url.startsWith("https://"))) {
+            toastUi("Эту ссылку скачать нельзя (не http/https)")
+            return
+        }
         if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             pendingDl = arrayOf(url, ua, cd, mime)
             requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 2)
@@ -185,7 +201,7 @@ class MainActivity : Activity() {
             pendingDl = null
             if (p != null) {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
-                    startDownload(p[0]!!, p[1], p[2], p[3])
+                    doDownload(p[0]!!, p[1], p[2], p[3])
                 else toastUi("Без разрешения на файлы скачать нельзя")
             }
         }
