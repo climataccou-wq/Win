@@ -97,11 +97,11 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 setInterval(()=>{const d=new Date();$('#clock').innerHTML=d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('ru')},1000);
 /* загрузки (настоящие, из Android) */
 const kb=n=>!n?'':n>1048576?(n/1048576).toFixed(1)+' МБ':n>1024?Math.round(n/1024)+' КБ':n+' Б';
-const kind=n=>/\.zip$/i.test(n)?'zip':/\.apk$/i.test(n)?'apk':/\.(exe|msi)$/i.test(n)?'exe':'file';
+const kind=n=>/\.zip$/i.test(n)?'zip':/\.apk$/i.test(n)?'apk':/\.(exe|msi|bin)$/i.test(n)?'exe':'file';
 window.onDl=(id,name,p,done,fail,size)=>{let it=downloads.find(x=>x.id===id);if(!it){it={id,name};downloads.unshift(it);toast('Загрузка: '+name)}
-const was=it.done;Object.assign(it,{p,done,fail,size});if(done&&!was){toast('Загружено: '+name);if(/\.(exe|msi)$/i.test(name))dropExe(name,size)}if(fail&&!it.f){it.f=1;toast('Ошибка загрузки: '+name)}refreshDL()};
+const was=it.done;Object.assign(it,{p,done,fail,size});if(done&&!was){toast('Загружено: '+name);if(/\.(exe|msi|bin)$/i.test(name))dropExe(name,size)}if(fail&&!it.f){it.f=1;toast('Ошибка загрузки: '+name)}refreshDL()};
 const stat=it=>it.fail?'Ошибка':it.done?kb(it.size)+' · нажмите, чтобы открыть':Math.round(it.p)+'%';
-function openItem(it){if(it.done&&/\.(exe|msi)$/i.test(it.name)){runExe(it.name,it.size);return}if(it.done&&N)N.openFile(String(it.id));else if(it.done)toast('Открыть можно в Android-приложении')}
+function openItem(it){if(it.done&&/\.(exe|msi|bin)$/i.test(it.name)){runExe(it.name,it.size);return}if(it.done&&N)N.openFile(String(it.id));else if(it.done)toast('Открыть можно в Android-приложении')}
 function refreshDL(){document.querySelectorAll('.dl').forEach(b=>{b.classList.toggle('on',downloads.length>0);b.innerHTML='';downloads.forEach(it=>{const d=document.createElement('div');d.className='dli';d.innerHTML=`<div>${ic(kind(it.name),18)}<b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b></div><small>${stat(it)}</small><div class="pg"><i style="width:${it.p||0}%"></i></div>`;$('b',d).textContent=it.name;d.onclick=()=>openItem(it);b.append(d)})});document.querySelectorAll('.dlist').forEach(fillDL)}
 function fillDL(box){box.innerHTML='';if(!downloads.length)box.innerHTML='<div class="row"><small>Пока ничего не скачано</small></div>';
 downloads.forEach(it=>{const r=document.createElement('div');r.className='row';r.innerHTML=`${ic(kind(it.name),22)}<span></span><small>${it.done?kb(it.size):it.fail?'Ошибка':Math.round(it.p)+'%'}</small>`;$('span',r).textContent=it.name;
@@ -178,7 +178,7 @@ welcome()})}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const apps=(()=>{try{return JSON.parse(localStorage.getItem('apps')||'[]')}catch(e){return[]}})();
 const saveApps=()=>{try{localStorage.setItem('apps',JSON.stringify(apps))}catch(e){}};
-const GC='GameCenterSetup.exe',baseOf=n=>n.replace(/\.(exe|msi)$/i,'');
+const GC='GameCenterSetup.exe',baseOf=n=>n.replace(/\.(exe|msi|bin)$/i,'');
 function appIcon(n){n===GC?addIcon('game','Игровой центр',launcher):addIcon('exe',esc(baseOf(n)),()=>appWin(n))}
 function appWin(n){if(n===GC){launcher();return}realRun(n)}
 const WL='https://github.com/brunodev85/winlator/releases';
@@ -253,7 +253,7 @@ L.append(r)};
 const get=g=>{dlg[g.id]=0;render();const iv=setInterval(()=>{if(!el.isConnected){clearInterval(iv);return}dlg[g.id]+=5+Math.random()*9;if(dlg[g.id]>=100){clearInterval(iv);delete dlg[g.id];owned.push(g.id);saveG();toast('Игра установлена: '+g.name)}render()},160)};
 const render=()=>{T.innerHTML='';[['s','Магазин'],['l','Библиотека'],['w','Сайты']].forEach(([k,n])=>{const b=document.createElement('div');b.textContent=n;b.className=k===tab?'on':'';b.onclick=()=>{tab=k;render()};T.append(b)});L.innerHTML='';
 if(tab==='w'){L.insertAdjacentHTML('beforeend','<div class="row"><small>Steam и Epic: скачайте официальный клиент, он откроется в Winlator. Войдите в свой аккаунт и ставьте свои игры. Для тяжёлых игр нужен мощный телефон.</small></div>');
-[['Winlator (эмулятор)',WL,'#3b6ea5'],['Steam — клиент','https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe','#1b2838'],['Epic Games — клиент','https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi','#2a2a2a'],['Steam — магазин','https://store.steampowered.com','#1b2838'],['Epic — магазин','https://store.epicgames.com','#2a2a2a'],['GOG','https://www.gog.com','#7b3fa0'],['itch.io','https://itch.io/games/free','#fa5c5c']].forEach(([n,u,c])=>{const r=document.createElement('div');r.className='row';r.innerHTML=letter(n[0],c)+'<span></span>';$('span',r).textContent=n;r.append(mkb(/\.(exe|msi)$/i.test(u)?'Скачать':'Открыть',()=>openSite(u)));L.append(r)})}
+[['Winlator (эмулятор)',WL,'#3b6ea5'],['Steam — клиент','https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe','#1b2838'],['Epic Games — клиент','https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncherInstaller.msi','#2a2a2a'],['Steam — магазин','https://store.steampowered.com','#1b2838'],['Epic — магазин','https://store.epicgames.com','#2a2a2a'],['GOG','https://www.gog.com','#7b3fa0'],['itch.io','https://itch.io/games/free','#fa5c5c']].forEach(([n,u,c])=>{const r=document.createElement('div');r.className='row';r.innerHTML=letter(n[0],c)+'<span></span>';$('span',r).textContent=n;r.append(mkb(/\.(exe|msi|bin)$/i.test(u)?'Скачать':'Открыть',()=>openSite(u)));L.append(r)})}
 else{const gs=GAMES.filter(g=>tab==='s'||owned.includes(g.id));if(!gs.length)L.innerHTML='<div class="row"><small>В библиотеке пока пусто</small></div>';gs.forEach(row)}};
 render()})}
 addIcon('pc','Этот компьютер',()=>explorer('Документы'));

@@ -146,6 +146,13 @@ class MainActivity : Activity() {
     }
 
 
+    private fun betterName(url: String, cd: String?, mime: String?): String {
+        val g = URLUtil.guessFileName(url, cd, mime)
+        if (!g.endsWith(".bin", true)) return g
+        val seg = Uri.parse(url).lastPathSegment ?: return g
+        return if (Regex("""\.(exe|msi|zip|apk|7z|rar)$""", RegexOption.IGNORE_CASE).containsMatchIn(seg)) seg else g
+    }
+
     private var pendingDl: Array<String?>? = null
 
     private fun toastUi(t: String) = js("window.toast&&toast(" + JSONObject.quote(t) + ")")
@@ -155,7 +162,7 @@ class MainActivity : Activity() {
             toastUi("Эту ссылку скачать нельзя (не http/https)")
             return
         }
-        val name = URLUtil.guessFileName(url, cd, mime)
+        val name = betterName(url, cd, mime)
         runOnUiThread {
             android.app.AlertDialog.Builder(this)
                 .setTitle("Разрешить скачивание?")
@@ -177,7 +184,7 @@ class MainActivity : Activity() {
             return
         }
         try {
-            val name = URLUtil.guessFileName(url, cd, mime)
+            val name = betterName(url, cd, mime)
             val req = DownloadManager.Request(Uri.parse(url))
                 .setMimeType(mime)
                 .setTitle(name)
